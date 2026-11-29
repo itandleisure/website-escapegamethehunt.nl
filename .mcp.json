@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "dataforseo": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "dataforseo-mcp-server@latest"],
+      "env": {
+        "DATAFORSEO_LOGIN": "${DATAFORSEO_LOGIN}",
+        "DATAFORSEO_PASSWORD": "${DATAFORSEO_PASSWORD}"
+      }
+    },
+    "search-console": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "mcp-server-gsc"],
+      "env": {
+        "GOOGLE_APPLICATION_CREDENTIALS": "${GSC_SLEUTEL}"
+      }
+    }
+  }
+}
