@@ -60,12 +60,38 @@
   }
 
   /* Formulieren (boeking en sollicitatie).
-     De inzending gaat naar het Google Apps Script in data-google (uit "google_form_url" in src/data/site.json):
-     dat zet hem in de Google Sheet en mailt hem door. Daarna gaat de bezoeker naar de pagina in data-next.
-     Lukt versturen niet, dan blijft alles ingevuld staan en verschijnt een melding met telefoon en e-mail. */
+     Elke inzending gaat tegelijk naar twee plekken:
+     - Formspree (data-formspree, uit "formspree_url" in src/data/site.json): overzicht van alle aanvragen + mail naar info@;
+     - het Google Apps Script (data-google, uit "google_form_url"): zet hem in de Google Sheet (statistieken) en mailt hem door.
+     Lukt één van de twee, dan gaat de bezoeker naar de pagina in data-next. Zo gaat er geen aanvraag verloren als
+     Google het script weigert. Lukken ze allebei niet, dan blijft alles ingevuld staan en verschijnt een melding
+     met telefoon en e-mail. Het review-formulier heeft geen data-formspree en gaat alleen naar Google. */
   var opened = Date.now();
+  function naarGoogle(url, data) {
+    return fetch(url, { method: 'POST', body: data })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (!res.ok) { throw new Error(res.fout || 'mislukt'); } });
+  }
+  function naarFormspree(url, form, data) {
+    var fd = new FormData();
+    data.forEach(function (v, k) { if (k !== '_honey' && k !== 'duur') { fd.append(k, v); } });
+    var soort = data.get('form') === 'sollicitatie' ? 'Sollicitatie' : 'Aanvraag';
+    fd.append('_subject', soort + ' The Hunt: ' + (data.get('naam') || '') + (data.get('stad') ? ' (' + data.get('stad') + ')' : ''));
+    if (data.get('email')) { fd.append('_replyto', data.get('email')); }
+    return fetch(url, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) { throw new Error('formspree ' + r.status); } });
+  }
+  // Slaagt zodra één van de pogingen slaagt; faalt pas als ze allemaal falen.
+  function eenLukt(pogingen) {
+    return new Promise(function (ok, nee) {
+      var over = pogingen.length;
+      if (!over) { nee(new Error('geen route')); return; }
+      pogingen.forEach(function (p) { p.then(ok, function () { if (--over === 0) { nee(new Error('mislukt')); } }); });
+    });
+  }
   document.querySelectorAll('form[data-booking]').forEach(function (form) {
     var google = form.getAttribute('data-google');
+    var formspree = form.getAttribute('data-formspree');
     var fout = form.querySelector('[data-form-error]');
     var btn = form.querySelector('[type=submit]');
     function mislukt() {
@@ -76,15 +102,19 @@
       e.preventDefault();
       if (!form.checkValidity()) { form.reportValidity(); return; }
       if (fout) { fout.hidden = true; }
-      if (!google || !window.fetch || !window.URLSearchParams) { mislukt(); return; }
+      if ((!google && !formspree) || !window.fetch || !window.URLSearchParams || !window.Promise) { mislukt(); return; }
       btn.disabled = true;
       var data = new URLSearchParams(new FormData(form));
       data.append('pagina', location.pathname);
-      data.append('duur', String(Date.now() - opened));
-      fetch(google, { method: 'POST', body: data })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (!res.ok) { throw new Error(res.fout || 'mislukt'); }
+      var duur = Date.now() - opened;
+      data.append('duur', String(duur));
+      // Spam (verborgen veld ingevuld of binnen 3 seconden verstuurd) niet naar Formspree sturen; Google filtert het zelf stil weg.
+      var spam = !!data.get('_honey') || duur < 3000;
+      var pogingen = [];
+      if (google) { pogingen.push(naarGoogle(google, data)); }
+      if (formspree && !spam) { pogingen.push(naarFormspree(formspree, form, data)); }
+      eenLukt(pogingen)
+        .then(function () {
           var soort = form.querySelector('[name="form"]');
           if (window.gtag) {
             var stad = form.querySelector('[name="stad"]');
@@ -92,7 +122,12 @@
             gtag('event', soort && soort.value === 'sollicitatie' ? 'sollicitatie' : 'generate_lead',
               { stad: stad ? stad.value : '', pagina: location.pathname });
           }
-          location.href = form.getAttribute('data-next') || '/bedankt/';
+          // Even wachten zodat de andere route ook kan afronden voordat de pagina wisselt (maximaal 4 seconden).
+          var verder = function () { location.href = form.getAttribute('data-next') || '/bedankt/'; };
+          var klaar = 0, timer = setTimeout(verder, 4000);
+          pogingen.forEach(function (p) {
+            p.then(null, function () {}).then(function () { if (++klaar === pogingen.length) { clearTimeout(timer); verder(); } });
+          });
         })
         .catch(mislukt);
     });

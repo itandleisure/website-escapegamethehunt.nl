@@ -242,7 +242,7 @@ def apply_block(path=''):
 <p>Liever eerst even bellen of mailen? Dat kan ook.</p>
 <div class="contact-lines"><a href="tel:{SITE['phone']}">{SITE['phone_display']}</a><a href="mailto:{SITE['email']}?subject=Sollicitatie%20The%20Hunt">{SITE['email']}</a></div>
 </div>
-<form class="form" data-booking data-google="{esc(SITE['google_form_url'])}" data-next="/werken-bij/bedankt/" method="POST">
+<form class="form" data-booking data-google="{esc(SITE['google_form_url'])}" data-formspree="{esc(SITE.get('formspree_url', ''))}" data-next="/werken-bij/bedankt/" method="POST">
 <input type="hidden" name="form" value="sollicitatie">
 <div class="field"><label for="s-naam">Naam</label><input id="s-naam" name="naam" autocomplete="name" required></div>
 <div class="field"><label for="s-leeftijd">Leeftijd</label><input id="s-leeftijd" type="number" name="leeftijd" min="15" max="99" inputmode="numeric" required></div>
