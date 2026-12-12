@@ -141,6 +141,44 @@
     }
   });
 
+  /* Foto's vergroten: bezoekers tikten op foto's en de kaart van het speelveld zonder dat er iets gebeurde (dode klikken in Clarity). */
+  var zoomSel = '.gallery img, .field-map img, img.city-photo, .clock img';
+  var zoomImgs = document.querySelectorAll(zoomSel);
+  if (zoomImgs.length) {
+    var box = document.createElement('div');
+    box.className = 'zoom';
+    box.hidden = true;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Vergrote foto');
+    box.innerHTML = '<button type="button" class="zoom-close" aria-label="Sluiten">×</button><figure><img alt=""><figcaption></figcaption></figure>';
+    document.body.appendChild(box);
+    var zImg = box.querySelector('img'), zCap = box.querySelector('figcaption'), zClose = box.querySelector('.zoom-close'), zFrom = null;
+    var groot = function (img) {
+      var set = img.getAttribute('srcset');
+      if (set) { var delen = set.split(',').map(function (d) { return d.trim().split(/\s+/)[0]; }); return delen[delen.length - 1]; }
+      return img.currentSrc || img.src;
+    };
+    var sluit = function () { box.hidden = true; document.documentElement.classList.remove('zoom-open'); zImg.removeAttribute('src'); if (zFrom) { zFrom.focus(); } };
+    zoomImgs.forEach(function (img) {
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.addEventListener('click', function () {
+        zFrom = img;
+        zImg.src = groot(img);
+        zImg.alt = img.alt;
+        zCap.textContent = img.alt;
+        box.hidden = false;
+        document.documentElement.classList.add('zoom-open');
+        zClose.focus();
+        if (window.gtag) { gtag('event', 'foto_vergroot', { pagina: location.pathname }); }
+      });
+      img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.click(); } });
+    });
+    box.addEventListener('click', function (e) { if (e.target !== zImg) { sluit(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { sluit(); } });
+  }
+
   /* Cookiemelding voor Google Analytics en Google Ads-conversiemeting (Consent Mode, zie GA_HEAD in tools/render.py). */
   var bar = document.getElementById('cookiebar');
   if (bar) {
