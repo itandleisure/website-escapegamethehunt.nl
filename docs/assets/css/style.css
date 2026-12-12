@@ -421,3 +421,13 @@ fieldset.field{border:0;padding:0;margin:0}
 /* stadspagina: live Hunters en voorsprong onder de intro */
 .hero-usp{display:flex;width:fit-content;max-width:100%;align-items:center;gap:10px;margin:4px 0 0;font-weight:700;color:var(--white);background:rgba(20,30,41,.55);border:1px solid var(--line-dark);border-radius:999px;padding:8px 16px;font-size:.95rem}
 .trailer video{object-fit:contain;background:#000}
+
+/* Foto vergroten (main.js) */
+.gallery img,.field-map img,img.city-photo,.clock img{cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:2147483000;background:rgba(8,12,20,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.zoom[hidden]{display:none}
+.zoom figure{margin:0;max-width:min(1200px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.zoom img{max-width:100%;max-height:calc(100vh - 90px);width:auto;height:auto;border-radius:8px;cursor:default}
+.zoom figcaption{color:#fff;font-size:.95rem;text-align:center}
+.zoom-close{position:absolute;top:10px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.zoom-open{overflow:hidden}
